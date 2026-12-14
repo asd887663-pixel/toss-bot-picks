@@ -1,0 +1,294 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .tj { display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .tj-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .tj-lede { margin: var(--cds-gap-xs) 0 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+  .tj-lede b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .tj-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+  .tj-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .tj-card h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .tj-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+  .tj-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0 0; white-space: nowrap; }
+  .tj-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; }
+  .tj-good { color: var(--color-ok); }
+  .tj-bad { color: var(--color-bad); }
+  .tj-chart { position: relative; min-height: 260px; }
+  .tj-chart svg { display: block; width: 100%; }
+  .tj-chart .axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .tj-chart .axis path, .tj-chart .axis line { stroke: var(--cds-chart-axis); }
+  .tj-chart .grid line { stroke: var(--cds-chart-grid); }
+  .tj-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tj-tip .tj-tip-date { color: var(--cds-text-secondary); }
+  .tj-legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+  .tj-legend span::before { content: ""; display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: currentColor; }
+  .tj-legend .tj-leg-bot { color: var(--tj-bot-color); }
+  .tj-legend .tj-leg-qqq { color: var(--cds-chart-muted); }
+  .tj-legend .tj-leg-bot, .tj-legend .tj-leg-qqq { font-weight: var(--cds-font-weight-medium); }
+  .tj-tablewrap { overflow-x: auto; }
+  .tj-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); }
+  .tj-table th { text-align: left; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .tj-table td { padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .tj-table td.tj-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tj-table th.tj-num { text-align: right; }
+  .tj-table td.tj-reason { min-width: 220px; color: var(--color-fg-muted); }
+  .tj-empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: var(--cds-gap-sm) 0 0; }
+  .tj-foot summary { cursor: pointer; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+  .tj-foot ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+</style>
+
+<div class="tj" data-read lang="ko">
+  <header id="top">
+    <h1 class="tj-title">토스 봇 매매일지</h1>
+    <p class="tj-lede">원금 $100이 지금 <b data-draw="ledeValue" data-source="equity" data-field="value" data-row="0" class="dash-skeleton">—</b>이고, 누적 수익률 <b data-draw="ledeRet" data-source="equity" data-field="botReturnPct" data-row="0" class="dash-skeleton">—</b>로 같은 기간 QQQ 대비 <b data-draw="ledeVs" data-source="vsQqq" class="dash-skeleton">—</b>예요. (<span data-draw="ledeDate" data-source="equity" data-field="date" data-row="0" class="dash-skeleton">—</span> 기준)</p>
+  </header>
+
+  <section class="tj-cards" id="kpis">
+    <div class="tj-card" id="kpi-value" data-embeddable>
+      <p class="tj-label">평가금액</p>
+      <p class="tj-big" data-draw="kpiValue" data-source="equity" data-field="value" data-row="0">—</p>
+      <p class="tj-sub">원금 $100에서 시작</p>
+    </div>
+    <div class="tj-card" id="kpi-return" data-embeddable>
+      <p class="tj-label">봇 누적 수익률</p>
+      <p class="tj-big" data-draw="kpiRet" data-source="equity" data-field="botReturnPct" data-row="0">—</p>
+      <p class="tj-sub">목표: 주 +10%</p>
+    </div>
+    <div class="tj-card" id="kpi-qqq" data-embeddable>
+      <p class="tj-label">같은 기간 QQQ</p>
+      <p class="tj-big" data-draw="kpiQqq" data-source="equity" data-field="qqqReturnPct" data-row="0">—</p>
+      <p class="tj-sub">QQQ에 $100를 넣었을 때</p>
+    </div>
+    <div class="tj-card" id="kpi-vs" data-embeddable>
+      <p class="tj-label">QQQ 대비</p>
+      <p class="tj-big" data-draw="kpiVs" data-source="vsQqq">—</p>
+      <p class="tj-sub">봇 수익률 − QQQ 수익률 (%p)</p>
+    </div>
+  </section>
+
+  <section class="tj-card" id="chart-card" data-embeddable>
+    <h2>봇 vs QQQ 누적 수익률</h2>
+    <p class="tj-legend"><span class="tj-leg-bot">봇</span><span class="tj-leg-qqq">QQQ</span></p>
+    <div class="tj-chart" data-draw="equityChart" data-source="equity"></div>
+  </section>
+
+  <section class="tj-card" id="picks-card" data-embeddable>
+    <h2>종목과 선정 근거</h2>
+    <div class="tj-tablewrap">
+      <table class="tj-table" data-source="picks" data-row-key="week,symbol">
+        <thead><tr>
+          <th data-field="week">주차</th>
+          <th data-field="symbol">종목</th>
+          <th data-field="amount" class="tj-num">금액</th>
+          <th data-field="stopPct" class="tj-num">손절</th>
+          <th data-field="status">상태</th>
+          <th data-field="reason">근거</th>
+        </tr></thead>
+        <tbody data-draw="picksBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tj-card" id="trades-card" data-embeddable>
+    <h2>거래 기록</h2>
+    <div class="tj-tablewrap">
+      <table class="tj-table" data-source="trades" data-row-key="id">
+        <thead><tr>
+          <th data-field="dateKst">일시 (KST)</th>
+          <th data-field="side">구분</th>
+          <th data-field="symbol">종목</th>
+          <th data-field="amount" class="tj-num">금액</th>
+          <th data-field="price" class="tj-num">가격</th>
+          <th data-field="reason">사유</th>
+          <th data-field="basis">근거 자료</th>
+        </tr></thead>
+        <tbody data-draw="tradesBody"></tbody>
+      </table>
+    </div>
+    <p class="tj-empty" data-draw="tradesEmpty" hidden>아직 체결된 거래가 없어요. 첫 거래는 봇이 12/15 00:05(KST)에 내요.</p>
+  </section>
+
+  <details class="tj-foot" id="rules">
+    <summary>운용 규칙</summary>
+    <ul>
+      <li>봇은 매일 밤 00:05(KST, 미국 정규장)에 종목 파일을 읽고 주문해요.</li>
+      <li>매수: 현재가가 전일 종가 ±5% 안일 때만. 범위 밖이면 다음 날 밤 다시 판단해요.</li>
+      <li>익절: 전일 종가가 매수가 대비 +10% 이상. 손절: 전일 종가가 손절가 아래. 다음 날 밤 시장가 매도해요.</li>
+      <li>종목 선정과 교체는 Claude가 맡아요. 기록은 봇의 텔레그램 리포트를 기준으로 하고, 리포트가 없는 날은 시장 종가로 추정해 "근거 자료"에 표시해요.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  window.tjFmt = {
+    usd: (v) => '$' + d3.format(',.2f')(v),
+    pct: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + d3.format('.2f')(Math.abs(v)) + '%',
+    pp: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + d3.format('.2f')(Math.abs(v)) + '%p',
+    day: (s) => d3.utcFormat('%Y년 %-m월 %-d일')(new Date(String(s).slice(0, 10) + 'T00:00:00Z')),
+  };
+  dash.calc('vsQqq', {
+    title: 'QQQ 대비 초과 수익률',
+    description: '가장 최근 날짜의 봇 누적 수익률에서 같은 날 QQQ 누적 수익률을 뺀 값 (%p)',
+    inputs: ['equity'],
+    fn: (equity) => {
+      if (!equity.length) return null;
+      const latest = equity.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+      return Math.round((Number(latest.botReturnPct) - Number(latest.qqqReturnPct)) * 100) / 100;
+    },
+  });
+</script>
+
+<script>
+  (function () {
+    const F = window.tjFmt;
+    const latest = () => {
+      const e = dash.data('equity');
+      return e.status === 'ok' && e.data.length ? e.data.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] : null;
+    };
+    const clearSkeleton = (el, st) => { if (st !== 'loading') el.classList.remove('dash-skeleton'); };
+    const tone = (el, v) => { el.classList.toggle('tj-good', v > 0); el.classList.toggle('tj-bad', v < 0); };
+
+    function drawLatest(name, field, fmt, colored) {
+      dash.draw(name, (el) => {
+        const st = dash.data('equity').status;
+        clearSkeleton(el, st);
+        const r = latest();
+        if (!r) { el.textContent = st === 'error' ? '불러오기 실패' : '—'; return; }
+        const v = field === 'date' ? r.date : Number(r[field]);
+        el.textContent = fmt(v);
+        if (colored) tone(el, v);
+      });
+    }
+    drawLatest('ledeValue', 'value', F.usd, false);
+    drawLatest('ledeRet', 'botReturnPct', F.pct, true);
+    drawLatest('ledeDate', 'date', F.day, false);
+    drawLatest('kpiValue', 'value', F.usd, false);
+    drawLatest('kpiRet', 'botReturnPct', F.pct, true);
+    drawLatest('kpiQqq', 'qqqReturnPct', F.pct, false);
+
+    function drawVs(name) {
+      dash.draw(name, (el) => {
+        const c = dash.data('vsQqq');
+        clearSkeleton(el, c.status);
+        if (c.status !== 'ok' || c.data === null || c.data === undefined) { el.textContent = c.status === 'error' ? '불러오기 실패' : '—'; return; }
+        el.textContent = F.pp(Number(c.data));
+        tone(el, Number(c.data));
+      });
+    }
+    drawVs('ledeVs');
+    drawVs('kpiVs');
+  })();
+</script>
+
+<script>
+  dash.draw('equityChart', (el) => {
+    const F = window.tjFmt;
+    const e = dash.data('equity');
+    el.replaceChildren();
+    if (e.status === 'error') { const p = document.createElement('p'); p.className = 'tj-empty'; p.textContent = '수익률 데이터를 불러오지 못했어요.'; el.append(p); return; }
+    if (e.status !== 'ok' || !e.data.length) { el.textContent = '—'; return; }
+
+    const rows = e.data.map((r) => ({ date: new Date(String(r.date).slice(0, 10) + 'T00:00:00Z'), bot: Number(r.botReturnPct), qqq: Number(r.qqqReturnPct), value: Number(r.value) }))
+      .sort((a, b) => a.date - b.date);
+    const W = Math.max(280, el.clientWidth), H = 260;
+    const vals = rows.flatMap((r) => [r.bot, r.qqq]).concat([0]);
+    let lo = d3.min(vals), hi = d3.max(vals);
+    const pad = Math.max(2, (hi - lo) * 0.15); lo -= pad; hi += pad;
+    const y = d3.scaleLinear().domain([lo, hi]).nice().range([H - 28, 10]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', '봇과 QQQ의 날짜별 누적 수익률 비교 선 그래프');
+
+    const yAxisG = svg.append('g').attr('class', 'axis');
+    yAxisG.call(d3.axisLeft(y).ticks(5).tickFormat((v) => F.pct(v)));
+    let left = 0; yAxisG.selectAll('text').each(function () { left = Math.max(left, this.getComputedTextLength()); });
+    left += 14;
+    yAxisG.attr('transform', `translate(${left},0)`);
+
+    const first = rows[0].date, last = rows[rows.length - 1].date;
+    const x = d3.scaleUtc().domain(first.getTime() === last.getTime() ? [d3.utcDay.offset(first, -1), d3.utcDay.offset(first, 6)] : [first, last]).range([left + 8, W - 30]);
+    svg.insert('g', ':first-child').attr('class', 'grid').attr('transform', `translate(${left},0)`)
+      .call(d3.axisLeft(y).ticks(5).tickSize(-(W - left - 30)).tickFormat('')).call((g) => g.select('.domain').remove());
+    const nx = Math.max(2, Math.min(rows.length + 1, Math.floor((W - left) / 90)));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - 28})`)
+      .call(d3.axisBottom(x).ticks(nx).tickFormat(d3.utcFormat('%-m/%-d')));
+    svg.append('line').attr('x1', left).attr('x2', W - 30).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+
+    const series = [
+      { key: 'qqq', color: 'var(--cds-chart-muted)', width: 2 },
+      { key: 'bot', color: dash.colors[0], width: 2.5 },
+    ];
+    el.style.setProperty('--tj-bot-color', dash.colors[0]);
+    for (const s of series) {
+      svg.append('path').datum(rows).attr('fill', 'none').style('stroke', s.color).attr('stroke-width', s.width)
+        .attr('d', d3.line().x((r) => x(r.date)).y((r) => y(r[s.key])));
+      svg.append('g').selectAll('circle').data(rows).join('circle').attr('r', 3.5)
+        .attr('cx', (r) => x(r.date)).attr('cy', (r) => y(r[s.key])).style('fill', s.color);
+    }
+    const lastRow = rows[rows.length - 1];
+    svg.append('text').attr('x', x(lastRow.date) + 6).attr('y', y(lastRow.bot) - 6).style('fill', dash.colors[0])
+      .style('font-size', 'var(--cds-font-size-caption)').text(F.pct(lastRow.bot));
+
+    const tip = document.createElement('div'); tip.className = 'tj-tip'; tip.hidden = true; el.append(tip);
+    const showAt = (px) => {
+      const i = d3.leastIndex(rows, (r) => Math.abs(x(r.date) - px));
+      const r = rows[i];
+      tip.replaceChildren();
+      const d = document.createElement('div'); d.className = 'tj-tip-date'; d.textContent = d3.utcFormat('%Y-%m-%d')(r.date);
+      const a = document.createElement('div'); a.textContent = `봇 ${F.pct(r.bot)} (${F.usd(r.value)})`;
+      const b = document.createElement('div'); b.textContent = `QQQ ${F.pct(r.qqq)}`;
+      tip.append(d, a, b); tip.hidden = false;
+      const sx = x(r.date) * el.clientWidth / W;
+      tip.style.left = Math.min(Math.max(0, sx + 10), el.clientWidth - tip.offsetWidth) + 'px';
+      tip.style.top = '8px';
+    };
+    svg.on('pointermove', (ev) => showAt(d3.pointer(ev)[0])).on('pointerleave', () => { tip.hidden = true; });
+    svg.on('pointerdown', (ev) => showAt(d3.pointer(ev)[0]));
+  });
+</script>
+
+<script>
+  dash.draw('picksBody', (tb) => {
+    const F = window.tjFmt;
+    const p = dash.data('picks');
+    tb.replaceChildren();
+    const msg = (t) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 6; td.className = 'tj-empty'; td.textContent = t; tr.append(td); tb.append(tr); };
+    if (p.status === 'error') return msg('종목 기록을 불러오지 못했어요.');
+    if (p.status !== 'ok') return msg('—');
+    if (!p.data.length) return msg('아직 선정된 종목이 없어요.');
+    const rows = p.data.slice().sort((a, b) => String(b.week).localeCompare(String(a.week)));
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      const cells = [
+        [String(r.week), ''], [String(r.symbol), ''], [F.usd(Number(r.amount)), 'tj-num'], ['-' + Number(r.stopPct) + '%', 'tj-num'], [String(r.status || ''), ''], [String(r.reason || ''), 'tj-reason'],
+      ];
+      for (const [t, c] of cells) { const td = document.createElement('td'); td.textContent = t; if (c) td.className = c; tr.append(td); }
+      tb.append(tr);
+    }
+  });
+
+  dash.draw('tradesBody', (tb) => {
+    const F = window.tjFmt;
+    const t = dash.data('trades');
+    tb.replaceChildren();
+    if (t.status === 'error') { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 7; td.className = 'tj-empty'; td.textContent = '거래 기록을 불러오지 못했어요.'; tr.append(td); tb.append(tr); return; }
+    if (t.status !== 'ok') return;
+    const rows = t.data.slice().sort((a, b) => String(b.dateKst).localeCompare(String(a.dateKst)));
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      const cells = [
+        [String(r.dateKst), ''], [String(r.side), ''], [String(r.symbol), ''],
+        [r.amount === null || r.amount === undefined ? '—' : F.usd(Number(r.amount)), 'tj-num'],
+        [r.price === null || r.price === undefined ? '—' : d3.format(',.2f')(Number(r.price)), 'tj-num'],
+        [String(r.reason || ''), 'tj-reason'], [String(r.basis || ''), ''],
+      ];
+      for (const [txt, c] of cells) { const td = document.createElement('td'); td.textContent = txt; if (c) td.className = c; tr.append(td); }
+      tb.append(tr);
+    }
+  });
+
+  dash.onData(() => {
+    const t = dash.data('trades');
+    const empty = t.status === 'ok' && t.data.length === 0;
+    document.querySelectorAll('[data-draw="tradesEmpty"]').forEach((el) => { el.hidden = !empty; });
+  });
+</script>
