@@ -65,7 +65,7 @@ connections['실제 주문 있음?'] = { main: [
   [{ node: '결과 정리', type: 'main', index: 0 }],
 ] };
 
-const wf = { name: '토스 자동매매 봇 v2', nodes, connections, active: false, pinData: {},
+const wf = { name: '토스 자동매매 봇 v3', nodes, connections, active: false, pinData: {},
   settings: { executionOrder: 'v1', timezone: 'Asia/Seoul', saveManualExecutions: true } };
 fs.writeFileSync(path.join(__dirname, 'toss-bot-workflow.json'), JSON.stringify(wf, null, 2));
 console.log('nodes:', nodes.length);

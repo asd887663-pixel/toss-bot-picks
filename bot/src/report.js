@@ -60,7 +60,9 @@ for (const [s, m] of Object.entries(st.managed)) {
     const amt = d.undo.find(u => u.type === 'BUY' && u.symbol === s);
     if (amt) value += amt.amount;
   }
-  const stop = entry * (1 - m.stopPct / 100), tp = entry * (1 + cfg.TAKE_PROFIT_PCT / 100);
+  const pk = remoteOk ? cfg.PICKS.find(p => String(p.symbol).toUpperCase() === s) : null;
+  const tpPct = pk && Number(pk.takeProfitPct) >= 3 && Number(pk.takeProfitPct) <= 1000 ? Number(pk.takeProfitPct) : cfg.TAKE_PROFIT_PCT;
+  const stop = pk && Number(pk.stopPrice) > 0 ? Number(pk.stopPrice) : entry * (1 - m.stopPct / 100), tp = entry * (1 + tpPct / 100);
   posLines.push(`- ${s}${isNew ? ' (오늘 매수)' : ''} | 매수가 ${r2(entry)} | 현재가 ${lp} (${pct((lp / entry - 1) * 100)}) | 손절 ${r2(stop)} / 익절 ${r2(tp)}`);
 }
 lines.push('');

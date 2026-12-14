@@ -59,7 +59,7 @@ if (mode === 'LIVE' && !st.adopted && Array.isArray(cfg.ADOPT) && cfg.ADOPT.leng
     spent += h.qty * h.avg * (1 + FEE);
   }
   st.cash = Math.round((cfg.START_CAPITAL - spent) * 100) / 100;
-  if (remoteOk) { st.week = cfg.WEEK; st.pending = cfg.PICKS.map(p => ({ symbol: String(p.symbol).toUpperCase(), amount: Number(p.amount), stopPct: Number(p.stopPct) })).filter(p => !st.managed[p.symbol]); }
+  if (remoteOk) { st.week = cfg.WEEK; st.pending = cfg.PICKS.filter(p => p.sell !== true).map(p => ({ symbol: String(p.symbol).toUpperCase(), amount: Number(p.amount), stopPct: Number(p.stopPct) })).filter(p => !st.managed[p.symbol]); }
   if (last[cfg.BENCHMARK] > 0 && !st.bench) st.bench = { start: last[cfg.BENCHMARK], date: etDate };
   notes.push(`🤝 이전 봇 종목 이어받음: ${Object.keys(st.managed).join(', ') || '없음'} (봇 현금 $${st.cash})`);
 }
@@ -78,7 +78,7 @@ function position(sym) {
 // 1) 새 주차: 이번 주 종목에서 빠진 보유 종목은 교체 매도, 새 종목은 매수 대기
 if (!remoteOk) notes.push('⚠️ GitHub 종목 파일을 못 읽었어요. 새 매수 없이 손절·익절 판정만 했어요.');
 if (remoteOk && st.week !== cfg.WEEK) {
-  const picks = cfg.PICKS.map(p => ({ symbol: p.symbol.toUpperCase(), amount: Number(p.amount), stopPct: Number(p.stopPct) }));
+  const picks = cfg.PICKS.filter(p => p.sell !== true).map(p => ({ symbol: p.symbol.toUpperCase(), amount: Number(p.amount), stopPct: Number(p.stopPct) }));
   const pickSyms = picks.map(p => p.symbol);
   for (const s of Object.keys(st.managed)) {
     if (!pickSyms.includes(s)) { sellSet.add(s); notes.push(`🔁 ${s}: 이번 주 종목에서 빠져서 교체 매도`); }
@@ -92,15 +92,23 @@ if (remoteOk && st.week !== cfg.WEEK) {
 }
 
 // 2) 손절·익절 판정 (전일 종가 기준, 오늘 산 종목은 제외)
+//    종목 파일에서 종목별로 바꿀 수 있어요: takeProfitPct(익절 %), stopPrice(손절 가격, 수익 잠그기용), sell:true(다음 실행 때 매도)
+const pickOf = (s) => (remoteOk ? cfg.PICKS.find(p => String(p.symbol).toUpperCase() === s) : null) || null;
 for (const s of Object.keys(st.managed)) {
   const m = st.managed[s];
-  if (sellSet.has(s) || m.boughtOn === etDate) continue;
+  const pk = pickOf(s);
+  if (pk && Number(pk.stopPct) > 0) m.stopPct = Number(pk.stopPct);
+  if (sellSet.has(s)) continue;
+  if (pk && pk.sell === true) { sellSet.add(s); notes.push(`🧠 ${s}: Claude 판단으로 매도${pk.why ? ' (' + String(pk.why).slice(0, 80) + ')' : ''}`); continue; }
+  if (m.boughtOn === etDate) continue;
   const pos = position(s);
   const pc = prevClose[s];
   if (!pos || !(pc > 0) || !(pos.entry > 0)) { notes.push(`⚠️ ${s}: 시세나 매수가를 못 읽어서 판정 보류`); continue; }
   const chg = (pc / pos.entry - 1) * 100;
-  if (chg >= cfg.TAKE_PROFIT_PCT) { sellSet.add(s); notes.push(`🎯 ${s}: 익절 (전일 종가 ${pc}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
-  else if (pc < pos.entry * (1 - m.stopPct / 100)) { sellSet.add(s); notes.push(`🛑 ${s}: 손절 (전일 종가 ${pc}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
+  const tp = pk && Number(pk.takeProfitPct) >= 3 && Number(pk.takeProfitPct) <= 1000 ? Number(pk.takeProfitPct) : cfg.TAKE_PROFIT_PCT;
+  const stopAt = pk && Number(pk.stopPrice) > 0 ? Number(pk.stopPrice) : pos.entry * (1 - m.stopPct / 100);
+  if (chg >= tp) { sellSet.add(s); notes.push(`🎯 ${s}: 익절 (전일 종가 ${pc}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
+  else if (pc < stopAt) { sellSet.add(s); notes.push(`🛑 ${s}: ${chg >= 0 ? '수익 지키기 매도' : '손절'} (전일 종가 ${pc} < ${r2(stopAt)}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
 }
 
 // 3) 매도 주문 (매도를 먼저 내요)
@@ -118,7 +126,7 @@ for (const p of st.pending) {
   const pc = prevClose[s], lp = last[s];
   if (!(pc > 0) || !(lp > 0)) { stillPending.push(p); notes.push(`⚠️ ${s}: 시세를 못 읽어서 매수 보류`); continue; }
   const band = (lp / pc - 1) * 100;
-  if (Math.abs(band) > cfg.BUY_BAND_PCT) { stillPending.push(p); notes.push(`⏳ ${s}: 전일 종가 대비 ${pct(band)} (±${cfg.BUY_BAND_PCT}% 밖) → 내일 밤 재판정`); continue; }
+  if (Math.abs(band) > cfg.BUY_BAND_PCT) { stillPending.push(p); notes.push(`⏳ ${s}: 전일 종가 대비 ${pct(band)} (±${cfg.BUY_BAND_PCT}% 밖) → 다음 실행 때 재판정`); continue; }
   const cashAfterSells = st.cash + orders.filter(o => o.side === 'SELL').reduce((a, o) => a + (o._est || 0), 0) - orders.filter(o => o.side === 'BUY').reduce((a, o) => a + Number(o.orderAmount) * (1 + FEE), 0);
   const amount = floor2(Math.min(p.amount, cashAfterSells / (1 + FEE)));
   if (!(amount >= 1)) { stillPending.push(p); notes.push(`⚠️ ${s}: 봇 원금 잔액 부족 ($${r2(cashAfterSells)})`); continue; }
