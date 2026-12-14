@@ -1,0 +1,8 @@
+{
+  "WEEK": "2026-12-14",
+  "PICKS": [
+    { "symbol": "MU", "amount": 59.85, "stopPct": 8 },
+    { "symbol": "ORCL", "amount": 39.85, "stopPct": 8 }
+  ],
+  "NOTE": "12/14주: MU 실적(12/17 목 장후), ORCL 실적(12/14 월 장후)"
+}

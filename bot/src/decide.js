@@ -1,0 +1,166 @@
+// 매매 판단: 손절·익절·교체 매도와 신규 매수를 결정해요.
+const base = $('설정').first().json;
+const remoteItem = $('종목 파일').first();
+const remote = (remoteItem && remoteItem.json) || {};
+const remoteOk = typeof remote.WEEK === 'string' && Array.isArray(remote.PICKS);
+const cfg = { ...base, ...(remoteOk ? { WEEK: remote.WEEK, PICKS: remote.PICKS, NOTE: remote.NOTE || '' } : {}) };
+cfg.PICKS = (cfg.PICKS || []).filter(p => p && /^[A-Za-z0-9.\-]{1,10}$/.test(String(p.symbol)) && Number(p.amount) >= 1 && Number(p.amount) <= 1000 && Number(p.stopPct) >= 3 && Number(p.stopPct) <= 20);
+const st = $getWorkflowStaticData('global');
+const mode = cfg.DRY_RUN ? 'DRY' : 'LIVE';
+
+// 모의 ↔ 실제 모드가 바뀌면 기록을 새로 시작해요.
+if (st.mode !== mode) {
+  for (const k of Object.keys(st)) delete st[k];
+  st.mode = mode;
+}
+st.managed = st.managed || {};
+st.pending = st.pending || [];
+if (st.cash === undefined) st.cash = cfg.START_CAPITAL;
+
+const num = v => (v === null || v === undefined || v === '' ? NaN : Number(v));
+const r2 = v => Math.round(v * 100) / 100;
+const pct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+const trunc6 = v => Math.floor(v * 1e6 + 1e-6) / 1e6;
+const FEE = (cfg.FEE_PCT === undefined ? 0.2 : Number(cfg.FEE_PCT)) / 100; // 수수료 여유분
+const floor2 = v => Math.floor(v * 100 + 1e-6) / 100;
+const etDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+
+// 시세: 전일 종가(완성된 마지막 일봉)와 현재가
+const syms = $('종목 목록').all().map(i => i.json.symbol);
+const candleItems = $('일봉').all();
+const prevClose = {};
+syms.forEach((s, i) => {
+  const candles = (candleItems[i] && candleItems[i].json && candleItems[i].json.result && candleItems[i].json.result.candles) || [];
+  const done = candles.find(c => String(c.timestamp).slice(0, 10) < etDate);
+  if (done) prevClose[s] = num(done.closePrice);
+});
+const last = {};
+for (const p of ($('현재가').first().json.result || [])) last[String(p.symbol).toUpperCase()] = num(p.lastPrice);
+
+// 실제 계좌 보유 수량 (봇이 산 종목만 관리하고, 원래 갖고 있던 주식은 건드리지 않아요)
+const held = {};
+const holdItems = (($('보유 종목').first().json.result || {}).items) || [];
+for (const h of holdItems) held[String(h.symbol).toUpperCase()] = { qty: num(h.quantity), avg: num(h.averagePurchasePrice) };
+
+const orders = [];
+const notes = [];
+const sellSet = new Set();
+
+// 처음 실행 때: 이전 봇이 이미 산 종목을 이어받아요 (설정의 ADOPT 목록)
+if (mode === 'LIVE' && !st.adopted && Array.isArray(cfg.ADOPT) && cfg.ADOPT.length) {
+  st.adopted = true;
+  let spent = 0;
+  for (const raw of cfg.ADOPT) {
+    const s = String(raw).toUpperCase();
+    const h = held[s];
+    if (!h || !(h.qty > 0) || !(h.avg > 0)) continue;
+    const pick = (cfg.PICKS || []).find(p => String(p.symbol).toUpperCase() === s);
+    st.managed[s] = { stopPct: pick ? Number(pick.stopPct) : 8, entry: h.avg, boughtOn: 'adopted', preQty: 0 };
+    spent += h.qty * h.avg * (1 + FEE);
+  }
+  st.cash = Math.round((cfg.START_CAPITAL - spent) * 100) / 100;
+  if (remoteOk) { st.week = cfg.WEEK; st.pending = cfg.PICKS.map(p => ({ symbol: String(p.symbol).toUpperCase(), amount: Number(p.amount), stopPct: Number(p.stopPct) })).filter(p => !st.managed[p.symbol]); }
+  if (last[cfg.BENCHMARK] > 0 && !st.bench) st.bench = { start: last[cfg.BENCHMARK], date: etDate };
+  notes.push(`🤝 이전 봇 종목 이어받음: ${Object.keys(st.managed).join(', ') || '없음'} (봇 현금 $${st.cash})`);
+}
+
+function position(sym) {
+  const m = st.managed[sym];
+  if (!m) return null;
+  if (mode === 'DRY') return { qty: m.qty, entry: m.entry };
+  const h = held[sym] || { qty: 0, avg: NaN };
+  const qty = trunc6(h.qty - (m.preQty || 0));
+  const entry = (m.preQty || 0) === 0 && h.avg > 0 ? h.avg : m.entry;
+  return { qty, entry };
+}
+
+
+// 1) 새 주차: 이번 주 종목에서 빠진 보유 종목은 교체 매도, 새 종목은 매수 대기
+if (!remoteOk) notes.push('⚠️ GitHub 종목 파일을 못 읽었어요. 새 매수 없이 손절·익절 판정만 했어요.');
+if (remoteOk && st.week !== cfg.WEEK) {
+  const picks = cfg.PICKS.map(p => ({ symbol: p.symbol.toUpperCase(), amount: Number(p.amount), stopPct: Number(p.stopPct) }));
+  const pickSyms = picks.map(p => p.symbol);
+  for (const s of Object.keys(st.managed)) {
+    if (!pickSyms.includes(s)) { sellSet.add(s); notes.push(`🔁 ${s}: 이번 주 종목에서 빠져서 교체 매도`); }
+  }
+  for (const p of picks) {
+    if (st.managed[p.symbol]) { st.managed[p.symbol].stopPct = p.stopPct; notes.push(`⏸ ${p.symbol}: 1주 더 보유 (손절률 ${p.stopPct}%)`); }
+  }
+  st.pending = picks.filter(p => !st.managed[p.symbol]);
+  st.week = cfg.WEEK;
+  notes.push(`🗓 새 주차 시작: ${cfg.WEEK}`);
+}
+
+// 2) 손절·익절 판정 (전일 종가 기준, 오늘 산 종목은 제외)
+for (const s of Object.keys(st.managed)) {
+  const m = st.managed[s];
+  if (sellSet.has(s) || m.boughtOn === etDate) continue;
+  const pos = position(s);
+  const pc = prevClose[s];
+  if (!pos || !(pc > 0) || !(pos.entry > 0)) { notes.push(`⚠️ ${s}: 시세나 매수가를 못 읽어서 판정 보류`); continue; }
+  const chg = (pc / pos.entry - 1) * 100;
+  if (chg >= cfg.TAKE_PROFIT_PCT) { sellSet.add(s); notes.push(`🎯 ${s}: 익절 (전일 종가 ${pc}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
+  else if (pc < pos.entry * (1 - m.stopPct / 100)) { sellSet.add(s); notes.push(`🛑 ${s}: 손절 (전일 종가 ${pc}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
+}
+
+// 3) 매도 주문 (매도를 먼저 내요)
+for (const s of sellSet) {
+  const pos = position(s);
+  const price = last[s];
+  if (!pos || !(pos.qty > 0)) { notes.push(`⚠️ ${s}: 매도할 수량이 없어요 (아직 체결 전일 수 있음)`); continue; }
+  orders.push({ symbol: s, side: 'SELL', orderType: 'MARKET', quantity: String(trunc6(pos.qty)), clientOrderId: `${etDate}-${s}-S`.slice(0, 36), _est: r2(pos.qty * price * (1 - FEE)), _entry: pos.entry, _price: price });
+}
+
+// 4) 매수 주문: 현재가가 전일 종가 ±5% 안일 때만
+const stillPending = [];
+for (const p of st.pending) {
+  const s = p.symbol;
+  const pc = prevClose[s], lp = last[s];
+  if (!(pc > 0) || !(lp > 0)) { stillPending.push(p); notes.push(`⚠️ ${s}: 시세를 못 읽어서 매수 보류`); continue; }
+  const band = (lp / pc - 1) * 100;
+  if (Math.abs(band) > cfg.BUY_BAND_PCT) { stillPending.push(p); notes.push(`⏳ ${s}: 전일 종가 대비 ${pct(band)} (±${cfg.BUY_BAND_PCT}% 밖) → 내일 밤 재판정`); continue; }
+  const cashAfterSells = st.cash + orders.filter(o => o.side === 'SELL').reduce((a, o) => a + (o._est || 0), 0) - orders.filter(o => o.side === 'BUY').reduce((a, o) => a + Number(o.orderAmount) * (1 + FEE), 0);
+  const amount = floor2(Math.min(p.amount, cashAfterSells / (1 + FEE)));
+  if (!(amount >= 1)) { stillPending.push(p); notes.push(`⚠️ ${s}: 봇 원금 잔액 부족 ($${r2(cashAfterSells)})`); continue; }
+  orders.push({ symbol: s, side: 'BUY', orderType: 'MARKET', orderAmount: amount.toFixed(2), clientOrderId: `${etDate}-${s}-B`.slice(0, 36), _price: lp, _band: band, _stopPct: p.stopPct });
+}
+st.pending = stillPending;
+
+// 5) 장부 반영 (실제 모드는 주문 실패 시 '결과 정리'에서 되돌려요)
+const undo = [];
+for (const o of orders) {
+  if (o.side === 'SELL') {
+    undo.push({ type: 'SELL', symbol: o.symbol, managed: st.managed[o.symbol], est: o._est });
+    st.cash = r2(st.cash + o._est);
+    delete st.managed[o.symbol];
+  } else {
+    const amt = Number(o.orderAmount);
+    const cost = r2(amt * (1 + FEE));
+    undo.push({ type: 'BUY', symbol: o.symbol, pending: { symbol: o.symbol, amount: amt, stopPct: o._stopPct }, amount: cost });
+    st.cash = r2(st.cash - cost);
+    st.managed[o.symbol] = {
+      stopPct: o._stopPct, entry: o._price, boughtOn: etDate,
+      preQty: mode === 'LIVE' ? ((held[o.symbol] && held[o.symbol].qty) || 0) : 0,
+      qty: mode === 'DRY' ? amt / o._price : undefined,
+    };
+  }
+}
+if (!st.bench && Object.keys(st.managed).length > 0 && last[cfg.BENCHMARK] > 0) st.bench = { start: last[cfg.BENCHMARK], date: etDate };
+
+const tag = mode === 'DRY' ? '모의' : '실제';
+const orderLines = orders.map(o => o.side === 'BUY'
+  ? `🟢 매수 ${o.symbol} $${o.orderAmount} (현재가 ${o._price}, 전일 종가 대비 ${pct(o._band)}, 손절 ${o._stopPct}%)`
+  : `🔴 매도 ${o.symbol} ${o.quantity}주 (현재가 ${o._price}, 약 $${o._est})`);
+
+const apiOrders = orders.map(o => {
+  const b = { symbol: o.symbol, side: o.side, orderType: o.orderType, clientOrderId: o.clientOrderId };
+  if (o.quantity) b.quantity = o.quantity; else b.orderAmount = o.orderAmount;
+  return b;
+});
+
+// 안전장치: n8n 화면에서 '테스트 실행'을 누른 경우엔 기록이 저장되지 않으므로 실제 주문을 절대 내지 않아요.
+const manualTest = typeof $execution !== 'undefined' && $execution.mode === 'test';
+const hasLiveOrders = mode === 'LIVE' && apiOrders.length > 0 && !manualTest;
+if (mode === 'LIVE' && manualTest && apiOrders.length) notes.unshift('🧪 테스트 실행이라 실제 주문은 내지 않았어요 (예약 실행 때만 주문)');
+
+return [{ json: { mode, tag: manualTest ? tag + '·테스트' : tag, etDate, orders: apiOrders, hasLiveOrders, orderLines, notes, undo, last, prevClose } }];
