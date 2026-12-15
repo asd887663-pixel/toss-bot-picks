@@ -95,6 +95,14 @@ if (remoteOk && st.week !== cfg.WEEK) {
   notes.push(`🗓 새 주차 시작: ${cfg.WEEK}`);
 }
 
+// 이전 실행에서 '오르는 중이라 보류'한 매도는 계속 이어가요
+const hardSell = new Set();
+st.toSell = st.toSell || {}; st.peak = st.peak || {};
+for (const s of Object.keys(st.toSell)) {
+  if (!st.managed[s]) { delete st.toSell[s]; continue; }
+  if (!sellSet.has(s)) { sellSet.add(s); notes.push(`⏳ ${s}: 이전에 정한 매도 이어서 진행`); }
+}
+
 // 2) 손절·익절 판정 (전일 종가 기준, 오늘 산 종목은 제외)
 //    종목 파일에서 종목별로 바꿀 수 있어요: takeProfitPct(익절 %), stopPrice(손절 가격, 수익 잠그기용), sell:true(다음 실행 때 매도)
 const pickOf = (s) => (remoteOk ? cfg.PICKS.find(p => String(p.symbol).toUpperCase() === s) : null) || null;
@@ -112,11 +120,24 @@ for (const s of Object.keys(st.managed)) {
   const tp = pk && Number(pk.takeProfitPct) >= 3 && Number(pk.takeProfitPct) <= 1000 ? Number(pk.takeProfitPct) : cfg.TAKE_PROFIT_PCT;
   const stopAt = pk && Number(pk.stopPrice) > 0 ? Number(pk.stopPrice) : pos.entry * (1 - m.stopPct / 100);
   if (chg >= tp) { sellSet.add(s); notes.push(`🎯 ${s}: 익절 (전일 종가 ${pc}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
-  else if (pc < stopAt) { sellSet.add(s); notes.push(`🛑 ${s}: ${chg >= 0 ? '수익 지키기 매도' : '손절'} (전일 종가 ${pc} < ${r2(stopAt)}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
+  else if (pc < stopAt) { sellSet.add(s); hardSell.add(s); notes.push(`🛑 ${s}: ${chg >= 0 ? '수익 지키기 매도' : '손절'} (전일 종가 ${pc} < ${r2(stopAt)}, 매수가 대비 ${pct(chg)}) → 새 종목 지정 필요`); }
 }
 
 // 3) 매도 주문 (매도를 먼저 내요)
+//    손절은 바로 팔아요. 익절·판단·교체 매도는 전일 종가보다 2% 넘게 오른 채로 계속 오르고 있으면 보류하고,
+//    그날 최고가(실행 때 본 가격 기준)에서 1.5% 밀리거나 그날 마지막 실행(동부 13:00 이후)이 되면 팔아요.
+//    종목 파일에서 sellNow:true면 바로, trailPct로 밀림 기준을 바꿀 수 있어요.
+const lastRun = etHM >= 1300;
 for (const s of sellSet) {
+  const pk = pickOf(s) || {};
+  const lp0 = last[s], pc0 = prevClose[s];
+  if (!hardSell.has(s) && pk.sellNow !== true && !lastRun && lp0 > 0 && pc0 > 0 && lp0 >= pc0 * 1.02) {
+    const pkd = st.peak[s] && st.peak[s].d === etDate ? st.peak[s].hi : 0;
+    const hi = Math.max(pkd, lp0);
+    st.peak[s] = { d: etDate, hi };
+    const trail = Number(pk.trailPct) > 0 && Number(pk.trailPct) <= 10 ? Number(pk.trailPct) : 1.5;
+    if (lp0 >= hi * (1 - trail / 100)) { st.toSell[s] = true; notes.push(`📈 ${s}: 오르는 중이라 매도 보류 (현재 ${lp0}, 오늘 최고 ${hi}, ${trail}% 밀리면 매도)`); continue; }
+  }
   const pos = position(s);
   const price = last[s] > 0 ? last[s] : (prevClose[s] > 0 ? prevClose[s] : pos && pos.entry);
   if (!pos || !(pos.qty > 0)) { notes.push(`⚠️ ${s}: 매도할 수량이 없어요 (아직 체결 전일 수 있음)`); continue; }

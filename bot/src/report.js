@@ -52,7 +52,7 @@ for (const [s, m] of Object.entries(st.managed)) {
     qty = Math.max(0, h.qty - (m.preQty || 0));
     entry = (m.preQty || 0) === 0 && h.avg > 0 ? h.avg : m.entry;
     // 오늘 산 종목은 보유 조회 이후에 주문해서 아직 수량이 안 보여요. 주문 금액으로 계산해요.
-    if (m.boughtOn === d.etDate) { qty = 0; entry = m.entry; }
+    if (m.boughtOn === d.etDate && !(qty > 0 && d.undo.every(u => u.symbol !== s))) { qty = 0; entry = m.entry; }
   }
   const isNew = m.boughtOn === d.etDate;
   if (lp > 0 && qty > 0) value += qty * lp;
