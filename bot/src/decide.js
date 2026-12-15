@@ -59,7 +59,8 @@ if (mode === 'LIVE' && !st.adopted && Array.isArray(cfg.ADOPT) && cfg.ADOPT.leng
     spent += h.qty * h.avg * (1 + FEE);
   }
   st.cash = Math.round((cfg.START_CAPITAL - spent) * 100) / 100;
-  if (remoteOk) { st.week = cfg.WEEK; st.pending = cfg.PICKS.filter(p => p.sell !== true).map(p => ({ symbol: String(p.symbol).toUpperCase(), amount: Number(p.amount), stopPct: Number(p.stopPct) })).filter(p => !st.managed[p.symbol]); }
+  // 주차는 비워 둬서 아래 '새 주차' 단계가 종목 파일 기준으로 교체 매도·매수 대기를 정하게 해요
+  st.week = null; st.pending = [];
   if (last[cfg.BENCHMARK] > 0 && !st.bench) st.bench = { start: last[cfg.BENCHMARK], date: etDate };
   notes.push(`🤝 이전 봇 종목 이어받음: ${Object.keys(st.managed).join(', ') || '없음'} (봇 현금 $${st.cash})`);
 }
