@@ -24,6 +24,9 @@ const trunc6 = v => Math.floor(v * 1e6 + 1e-6) / 1e6;
 const FEE = (cfg.FEE_PCT === undefined ? 0.2 : Number(cfg.FEE_PCT)) / 100; // 수수료 여유분
 const floor2 = v => Math.floor(v * 100 + 1e-6) / 100;
 const etDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+// 미국 동부 기준 10:00 전이면 장 초반(개장 후 30분)이에요. 이때는 파는 것만 하고, 사는 건 기본으로 다음 실행으로 미뤄요.
+const etHM = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).replace(':', ''));
+const openRun = etHM < 1000;
 
 // 시세: 전일 종가(완성된 마지막 일봉)와 현재가
 const syms = $('종목 목록').all().map(i => i.json.symbol);
@@ -128,6 +131,11 @@ for (const p of st.pending) {
   if (!(pc > 0) || !(lp > 0)) { stillPending.push(p); notes.push(`⚠️ ${s}: 시세를 못 읽어서 매수 보류`); continue; }
   const band = (lp / pc - 1) * 100;
   if (Math.abs(band) > cfg.BUY_BAND_PCT) { stillPending.push(p); notes.push(`⏳ ${s}: 전일 종가 대비 ${pct(band)} (±${cfg.BUY_BAND_PCT}% 밖) → 다음 실행 때 재판정`); continue; }
+  // Claude가 종목 파일에서 정하는 매수 조건: maxUpPct(전일 대비 이만큼 넘게 오르면 기다림), maxPrice(이 가격 넘으면 기다림), openBuy(장 초반 30분에도 살지)
+  const bp = pickOf(s) || {};
+  if (openRun && bp.openBuy !== true) { stillPending.push(p); notes.push(`🌅 ${s}: 장 초반이라 매수는 다음 실행 때 (현재 ${pct(band)})`); continue; }
+  if (Number(bp.maxUpPct) >= 0 && Number(bp.maxUpPct) <= 20 && band > Number(bp.maxUpPct)) { stillPending.push(p); notes.push(`⏳ ${s}: 전일 대비 ${pct(band)} > 기준 +${Number(bp.maxUpPct)}% → 다음 실행 때 재판정`); continue; }
+  if (Number(bp.maxPrice) > 0 && lp > Number(bp.maxPrice)) { stillPending.push(p); notes.push(`⏳ ${s}: 현재가 ${lp} > 매수 상한 ${Number(bp.maxPrice)} → 다음 실행 때 재판정`); continue; }
   const cashAfterSells = st.cash + orders.filter(o => o.side === 'SELL').reduce((a, o) => a + (o._est || 0), 0) - orders.filter(o => o.side === 'BUY').reduce((a, o) => a + Number(o.orderAmount) * (1 + FEE), 0);
   const amount = floor2(Math.min(p.amount, cashAfterSells / (1 + FEE)));
   if (!(amount >= 1)) { stillPending.push(p); notes.push(`⚠️ ${s}: 봇 원금 잔액 부족 ($${r2(cashAfterSells)})`); continue; }
