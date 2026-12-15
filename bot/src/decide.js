@@ -26,7 +26,7 @@ const floor2 = v => Math.floor(v * 100 + 1e-6) / 100;
 const etDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 // 미국 동부 기준 10:00 전이면 장 초반(개장 후 30분)이에요. 이때는 파는 것만 하고, 사는 건 기본으로 다음 실행으로 미뤄요.
 const etHM = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).replace(':', ''));
-const openRun = etHM < 1000;
+const openRun = etHM >= 930 && etHM < 1000;
 
 // 시세: 전일 종가(완성된 마지막 일봉)와 현재가
 const syms = $('종목 목록').all().map(i => i.json.symbol);
