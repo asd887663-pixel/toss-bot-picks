@@ -115,7 +115,7 @@ for (const s of Object.keys(st.managed)) {
 // 3) 매도 주문 (매도를 먼저 내요)
 for (const s of sellSet) {
   const pos = position(s);
-  const price = last[s];
+  const price = last[s] > 0 ? last[s] : (prevClose[s] > 0 ? prevClose[s] : pos && pos.entry);
   if (!pos || !(pos.qty > 0)) { notes.push(`⚠️ ${s}: 매도할 수량이 없어요 (아직 체결 전일 수 있음)`); continue; }
   orders.push({ symbol: s, side: 'SELL', orderType: 'MARKET', quantity: String(trunc6(pos.qty)), clientOrderId: `${etDate}-${s}-S`.slice(0, 36), _est: r2(pos.qty * price * (1 - FEE)), _entry: pos.entry, _price: price });
 }

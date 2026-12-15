@@ -8,6 +8,8 @@ cfg.PICKS = (cfg.PICKS || []).filter(p => p && /^[A-Za-z0-9.\-]{1,10}$/.test(Str
 const st = $getWorkflowStaticData('global');
 const set = new Set(cfg.PICKS.map(p => p.symbol.toUpperCase()));
 for (const s of Object.keys(st.managed || {})) set.add(s);
+// 처음 실행 때 이어받을 종목도 시세를 받아 둬요 (팔아야 할 수도 있어서)
+if (!st.adopted && Array.isArray(cfg.ADOPT)) for (const s of cfg.ADOPT) if (/^[A-Za-z0-9.\-]{1,10}$/.test(String(s))) set.add(String(s).toUpperCase());
 set.add(cfg.BENCHMARK.toUpperCase());
 const symbols = [...set];
 return symbols.map(symbol => ({ json: { symbol, all: symbols.join(',') } }));
