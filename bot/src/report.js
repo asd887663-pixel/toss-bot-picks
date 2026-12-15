@@ -6,6 +6,7 @@ const remoteOk = typeof remote.WEEK === 'string' && Array.isArray(remote.PICKS);
 const cfg = { ...base, ...(remoteOk ? { WEEK: remote.WEEK, PICKS: remote.PICKS, NOTE: remote.NOTE || '' } : {}) };
 cfg.PICKS = (cfg.PICKS || []).filter(p => p && /^[A-Za-z0-9.\-]{1,10}$/.test(String(p.symbol)) && Number(p.amount) >= 1 && Number(p.amount) <= 1000 && Number(p.stopPct) >= 3 && Number(p.stopPct) <= 20);
 const d = $('매매 판단').first().json;
+if (d.quiet) return []; // 장 시간이 아니면 알림 없이 끝
 const st = $getWorkflowStaticData('global');
 const r2 = v => Math.round(v * 100) / 100;
 const pct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
@@ -14,12 +15,14 @@ const lines = [];
 const orderLines = [...d.orderLines];
 
 // 실제 주문 결과 확인, 실패한 주문은 장부를 되돌려요
+let okCount = 0, failCount = 0;
 if (d.hasLiveOrders) {
   const results = $input.all();
   d.orders.forEach((o, i) => {
     const r = (results[i] && results[i].json) || {};
     const orderId = r.result && r.result.orderId;
-    if (orderId) { orderLines[i] += ` ✅ 접수(${orderId})`; return; }
+    if (orderId) { okCount++; orderLines[i] += ` ✅ 접수(${orderId})`; return; }
+    failCount++;
     const err = r.error ? (r.error.message || JSON.stringify(r.error)) : JSON.stringify(r).slice(0, 200);
     orderLines[i] += ` ❌ 실패: ${err}`;
     const u = d.undo[i];
@@ -77,7 +80,13 @@ lines.push('');
 lines.push(`[성과] 평가금액 약 $${r2(value)} (${pct(ret)})${bench}`);
 lines.push(`봇 현금 $${r2(st.cash)}`);
 
-st.history = (st.history || []).slice(-60);
+st.history = (st.history || []).filter(h => h.date !== d.etDate).slice(-60);
 st.history.push({ date: d.etDate, value: r2(value) });
 
-return [{ json: { text: lines.join('\n') } }];
+// 텔레그램은 주문이 있었거나, 테스트이거나, 하루 첫 점검(동부 9:40대)·마지막 점검(14:50대)일 때만 보내요.
+const summarySlot = (d.etHM >= 940 && d.etHM < 950) || (d.etHM >= 1450 && d.etHM < 1500);
+// 주문 실패만 있는 실행은 그날 처음 한 번만 알려요 (휴장일에 10분마다 울리지 않게).
+const firstFailToday = failCount > 0 && st.failDay !== d.etDate;
+if (failCount > 0) st.failDay = d.etDate;
+const send = okCount > 0 || (!d.hasLiveOrders && d.orders.length > 0) || firstFailToday || d.manualTest || summarySlot || d.etHM === undefined;
+return send ? [{ json: { text: lines.join('\n') } }] : [];

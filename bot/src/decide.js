@@ -40,6 +40,12 @@ syms.forEach((s, i) => {
 const last = {};
 for (const p of ($('현재가').first().json.result || [])) last[String(p.symbol).toUpperCase()] = num(p.lastPrice);
 
+// 정규장 시간(동부 9:35~15:00, 소수점·금액 주문 마감 1시간 전까지)이 아니면 아무것도 안 하고 조용히 끝내요.
+const etDow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date());
+const inWindow = !['Sat', 'Sun'].includes(etDow) && etHM >= 935 && etHM < 1500;
+const isTestRun = typeof $execution !== 'undefined' && $execution.mode === 'test';
+if (!inWindow && !isTestRun) return [{ json: { mode, tag: mode === 'DRY' ? '모의' : '실제', etDate, etHM, orders: [], hasLiveOrders: false, orderLines: [], notes: [], undo: [], last, prevClose, quiet: true } }];
+
 // 실제 계좌 보유 수량 (봇이 산 종목만 관리하고, 원래 갖고 있던 주식은 건드리지 않아요)
 const held = {};
 const holdItems = (($('보유 종목').first().json.result || {}).items) || [];
@@ -125,9 +131,9 @@ for (const s of Object.keys(st.managed)) {
 
 // 3) 매도 주문 (매도를 먼저 내요)
 //    손절은 바로 팔아요. 익절·판단·교체 매도는 전일 종가보다 2% 넘게 오른 채로 계속 오르고 있으면 보류하고,
-//    그날 최고가(실행 때 본 가격 기준)에서 1.5% 밀리거나 그날 마지막 실행(동부 13:00 이후)이 되면 팔아요.
+//    그날 최고가(실행 때 본 가격 기준)에서 1.5% 밀리거나 그날 마지막 실행 무렵(동부 14:40 이후)이 되면 팔아요.
 //    종목 파일에서 sellNow:true면 바로, trailPct로 밀림 기준을 바꿀 수 있어요.
-const lastRun = etHM >= 1300;
+const lastRun = etHM >= 1440; // 그날 마지막 실행 무렵(동부 14:40 이후)
 for (const s of sellSet) {
   const pk = pickOf(s) || {};
   const lp0 = last[s], pc0 = prevClose[s];
@@ -201,4 +207,4 @@ const manualTest = typeof $execution !== 'undefined' && $execution.mode === 'tes
 const hasLiveOrders = mode === 'LIVE' && apiOrders.length > 0 && !manualTest;
 if (mode === 'LIVE' && manualTest && apiOrders.length) notes.unshift('🧪 테스트 실행이라 실제 주문은 내지 않았어요 (예약 실행 때만 주문)');
 
-return [{ json: { mode, tag: manualTest ? tag + '·테스트' : tag, etDate, orders: apiOrders, hasLiveOrders, orderLines, notes, undo, last, prevClose } }];
+return [{ json: { mode, tag: manualTest ? tag + '·테스트' : tag, etDate, etHM, manualTest, orders: apiOrders, hasLiveOrders, orderLines, notes, undo, last, prevClose } }];
