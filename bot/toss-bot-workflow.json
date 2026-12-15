@@ -14,6 +14,10 @@
           "interval": [
             {
               "field": "cronExpression",
+              "expression": "35 23 * * 1-5"
+            },
+            {
+              "field": "cronExpression",
               "expression": "5 0-3 * * 2-6"
             }
           ]

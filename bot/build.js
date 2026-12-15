@@ -18,7 +18,7 @@ const http = (name, extra, more = {}) => ({
 
 const nodes = [
   { name: '매일 00:05 (화~토)', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [-220, 200],
-    parameters: { rule: { interval: [{ field: 'cronExpression', expression: '5 0-3 * * 2-6' }] } } },
+    parameters: { rule: { interval: [{ field: 'cronExpression', expression: '35 23 * * 1-5' }, { field: 'cronExpression', expression: '5 0-3 * * 2-6' }] } } },
   { name: '테스트 실행', type: 'n8n-nodes-base.manualTrigger', typeVersion: 1, position: [-220, 400], parameters: {} },
   code('설정', 'settings'),
   { name: '종목 파일', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(), onError: 'continueRegularOutput',
