@@ -1,3 +1,16 @@
 [
-  {"date": "2026-12-14", "value": 100, "botReturnPct": 0, "qqqReturnPct": 0, "basis": "시작 (원금 $100 환전)"}
+ {
+  "date": "2026-12-14",
+  "value": 100,
+  "botReturnPct": 0,
+  "qqqReturnPct": 0,
+  "basis": "시작 (원금 $100 환전)"
+ },
+ {
+  "date": "2026-12-15",
+  "value": 101.44,
+  "botReturnPct": 1.44,
+  "qqqReturnPct": -0.83,
+  "basis": "종가로 추정 (MU 747, NKE 33.80, ORCL 108.32 매도 가정; QQQ 631.80→626.53)"
+ }
 ]
