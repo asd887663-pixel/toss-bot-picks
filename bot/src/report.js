@@ -84,7 +84,7 @@ st.history = (st.history || []).filter(h => h.date !== d.etDate).slice(-60);
 st.history.push({ date: d.etDate, value: r2(value) });
 
 // 텔레그램은 주문이 있었거나, 테스트이거나, 하루 첫 점검(동부 9:40대)·마지막 점검(14:50대)일 때만 보내요.
-const summarySlot = (d.etHM >= 940 && d.etHM < 950) || (d.etHM >= 1450 && d.etHM < 1500);
+const summarySlot = (d.etHM >= 940 && d.etHM < 945) || (d.etHM >= 1450 && d.etHM < 1455); // 5분·10분 점검 모두 하루 한 번씩만
 // 주문 실패만 있는 실행은 그날 처음 한 번만 알려요 (휴장일에 10분마다 울리지 않게).
 const firstFailToday = failCount > 0 && st.failDay !== d.etDate;
 if (failCount > 0) st.failDay = d.etDate;
