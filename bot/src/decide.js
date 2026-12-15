@@ -154,6 +154,8 @@ for (const s of sellSet) {
 const stillPending = [];
 for (const p of st.pending) {
   const s = p.symbol;
+  // 종목 파일에서 빠졌거나 sell 표시가 된 대기 종목은 매수를 취소해요 (Claude가 악재를 보고 뺀 경우)
+  if (remoteOk && (!pickOf(s) || pickOf(s).sell === true)) { notes.push(`🗑 ${s}: 종목 파일에서 빠져서 매수 취소`); continue; }
   const pc = prevClose[s], lp = last[s];
   if (!(pc > 0) || !(lp > 0)) { stillPending.push(p); notes.push(`⚠️ ${s}: 시세를 못 읽어서 매수 보류`); continue; }
   const band = (lp / pc - 1) * 100;
