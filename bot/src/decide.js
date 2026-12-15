@@ -37,6 +37,13 @@ syms.forEach((s, i) => {
   const done = candles.find(c => String(c.timestamp).slice(0, 10) < etDate);
   if (done) prevClose[s] = num(done.closePrice);
 });
+// 비교 기준(QQQ) 시작점: 종목 파일의 BENCH_DATE가 있으면 그날 QQQ 종가로 고정해요 (원금을 넣은 날과 맞추려고)
+const benchDate = remoteOk && /^\d{4}-\d{2}-\d{2}$/.test(String(remote.BENCH_DATE || '')) ? String(remote.BENCH_DATE) : null;
+if (benchDate && !(st.bench && st.bench.date === benchDate && st.bench.fixed)) {
+  const bi = syms.indexOf(String(cfg.BENCHMARK).toUpperCase());
+  const bc = ((candleItems[bi] && candleItems[bi].json && candleItems[bi].json.result && candleItems[bi].json.result.candles) || []).find(c => String(c.timestamp).slice(0, 10) === benchDate);
+  if (bc && num(bc.closePrice) > 0) st.bench = { start: num(bc.closePrice), date: benchDate, fixed: true };
+}
 const last = {};
 for (const p of ($('현재가').first().json.result || [])) last[String(p.symbol).toUpperCase()] = num(p.lastPrice);
 
