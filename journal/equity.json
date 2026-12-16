@@ -12,5 +12,12 @@
   "botReturnPct": 2.88,
   "qqqReturnPct": -0.83,
   "basis": "텔레그램 리포트 (04:50 KST 마지막 점검), QQQ는 12/14 종가 631.80 → 12/15 종가 626.53"
+ },
+ {
+  "date": "2026-12-16",
+  "value": 105.55,
+  "botReturnPct": 5.55,
+  "qqqReturnPct": 1.13,
+  "basis": "텔레그램 리포트 (04:55 KST 마지막 점검, QQQ는 봇 계산 12/14 기준)"
  }
 ]
