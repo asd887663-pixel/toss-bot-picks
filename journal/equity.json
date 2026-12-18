@@ -22,9 +22,9 @@
  },
  {
   "date": "2026-12-17",
-  "value": 106.25,
-  "botReturnPct": 6.25,
-  "qqqReturnPct": 2.6,
-  "basis": "종가로 추정 (현금 62.23 + NKE 1.2942주×34.01; QQQ는 나스닥 +1.48%로 추정)"
+  "value": 105.97,
+  "botReturnPct": 5.97,
+  "qqqReturnPct": 5.23,
+  "basis": "텔레그램 리포트 (04:50 KST 마지막 점검)"
  }
 ]
