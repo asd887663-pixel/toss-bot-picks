@@ -26,5 +26,12 @@
   "botReturnPct": 5.97,
   "qqqReturnPct": 5.23,
   "basis": "텔레그램 리포트 (04:50 KST 마지막 점검)"
+ },
+ {
+  "date": "2026-12-18",
+  "value": 104.35,
+  "botReturnPct": 4.35,
+  "qqqReturnPct": 7.3,
+  "basis": "텔레그램 리포트 (23:40 KST, NKE 매도 후 전액 현금이라 종가 동일). QQQ는 야후 12/14 종가 631.80 → 12/18 종가 677.90"
  }
 ]
