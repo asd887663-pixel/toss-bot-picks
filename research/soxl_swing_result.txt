@@ -1,0 +1,52 @@
+A: SOX 3 down & >200MA, exit>5MA     stop=None maxd=None 10y      21.3%  -40.1% M= 1.88 x= 6.87 tr=82 win=74%
+A: SOX 3 down & >200MA, exit>5MA     stop=None maxd=None 1st5y    20.8%  -34.1% M= 1.69 x= 2.57 tr=46 win=76%
+A: SOX 3 down & >200MA, exit>5MA     stop=None maxd=None 2nd5y    21.8%  -40.1% M= 2.14 x= 2.68 tr=36 win=72%
+A: SOX 3 down & >200MA, exit>5MA     stop=None maxd=None last1y   21.3%  -40.1% M= 1.24 x= 1.21 tr=7 win=71%
+A: SOX 3 down & >200MA, exit>5MA     stop=0.15 maxd=None 10y       6.5%  -50.7% M= 0.22 x= 1.88 tr=83 win=73%
+A: SOX 3 down & >200MA, exit>5MA     stop=0.15 maxd=None 1st5y     7.4%  -42.8% M= 0.24 x= 1.43 tr=46 win=76%
+A: SOX 3 down & >200MA, exit>5MA     stop=0.15 maxd=None 2nd5y     5.7%  -50.7% M= 0.21 x= 1.32 tr=37 win=70%
+A: SOX 3 down & >200MA, exit>5MA     stop=0.15 maxd=None last1y   -0.1%  -50.7% M=-0.09 x= 1.00 tr=8 win=62%
+A: SOX 3 down & >200MA, exit>5MA     stop=0.15 maxd=10 10y       6.5%  -50.7% M= 0.22 x= 1.88 tr=83 win=73%
+A: SOX 3 down & >200MA, exit>5MA     stop=0.15 maxd=10 1st5y     7.4%  -42.8% M= 0.24 x= 1.43 tr=46 win=76%
+A: SOX 3 down & >200MA, exit>5MA     stop=0.15 maxd=10 2nd5y     5.7%  -50.7% M= 0.21 x= 1.32 tr=37 win=70%
+A: SOX 3 down & >200MA, exit>5MA     stop=0.15 maxd=10 last1y   -0.1%  -50.7% M=-0.09 x= 1.00 tr=8 win=62%
+
+B: SOX 3 down (no trend), exit>5MA   stop=None maxd=None 10y      23.2%  -65.8% M= 1.51 x= 8.00 tr=117 win=70%
+B: SOX 3 down (no trend), exit>5MA   stop=None maxd=None 1st5y    17.0%  -42.2% M= 1.11 x= 2.19 tr=53 win=72%
+B: SOX 3 down (no trend), exit>5MA   stop=None maxd=None 2nd5y    29.7%  -65.8% M= 1.92 x= 3.66 tr=64 win=69%
+B: SOX 3 down (no trend), exit>5MA   stop=None maxd=None last1y   -9.5%  -65.8% M=-0.56 x= 0.90 tr=10 win=60%
+B: SOX 3 down (no trend), exit>5MA   stop=0.15 maxd=None 10y      -1.2%  -80.9% M=-0.09 x= 0.89 tr=120 win=70%
+B: SOX 3 down (no trend), exit>5MA   stop=0.15 maxd=None 1st5y    -3.5%  -65.2% M=-0.14 x= 0.84 tr=54 win=72%
+B: SOX 3 down (no trend), exit>5MA   stop=0.15 maxd=None 2nd5y     1.3%  -80.9% M=-0.04 x= 1.06 tr=66 win=68%
+B: SOX 3 down (no trend), exit>5MA   stop=0.15 maxd=None last1y  -61.2%  -80.9% M=-2.01 x= 0.39 tr=11 win=55%
+B: SOX 3 down (no trend), exit>5MA   stop=0.15 maxd=10 10y      -1.2%  -80.9% M=-0.09 x= 0.89 tr=120 win=70%
+B: SOX 3 down (no trend), exit>5MA   stop=0.15 maxd=10 1st5y    -3.5%  -65.2% M=-0.14 x= 0.84 tr=54 win=72%
+B: SOX 3 down (no trend), exit>5MA   stop=0.15 maxd=10 2nd5y     1.3%  -80.9% M=-0.04 x= 1.06 tr=66 win=68%
+B: SOX 3 down (no trend), exit>5MA   stop=0.15 maxd=10 last1y  -61.2%  -80.9% M=-2.01 x= 0.39 tr=11 win=55%
+
+C: RSI2<20, exit>5MA                 stop=None maxd=None 10y      33.7%  -70.1% M= 1.56 x=18.07 tr=295 win=71%
+C: RSI2<20, exit>5MA                 stop=None maxd=None 1st5y    33.3%  -59.4% M= 1.84 x= 4.20 tr=139 win=75%
+C: RSI2<20, exit>5MA                 stop=None maxd=None 2nd5y    34.0%  -70.1% M= 1.38 x= 4.30 tr=156 win=67%
+C: RSI2<20, exit>5MA                 stop=None maxd=None last1y   19.3%  -70.1% M= 0.76 x= 1.19 tr=29 win=72%
+C: RSI2<20, exit>5MA                 stop=0.15 maxd=None 10y       7.9%  -78.0% M= 0.23 x= 2.14 tr=318 win=71%
+C: RSI2<20, exit>5MA                 stop=0.15 maxd=None 1st5y    28.4%  -48.5% M= 1.43 x= 3.49 tr=149 win=75%
+C: RSI2<20, exit>5MA                 stop=0.15 maxd=None 2nd5y    -9.3%  -78.0% M=-0.36 x= 0.61 tr=169 win=67%
+C: RSI2<20, exit>5MA                 stop=0.15 maxd=None last1y  -51.2%  -78.0% M=-1.69 x= 0.49 tr=32 win=69%
+C: RSI2<20, exit>5MA                 stop=0.15 maxd=10 10y       7.9%  -78.0% M= 0.23 x= 2.14 tr=318 win=71%
+C: RSI2<20, exit>5MA                 stop=0.15 maxd=10 1st5y    28.4%  -48.5% M= 1.43 x= 3.49 tr=149 win=75%
+C: RSI2<20, exit>5MA                 stop=0.15 maxd=10 2nd5y    -9.3%  -78.0% M=-0.36 x= 0.61 tr=169 win=67%
+C: RSI2<20, exit>5MA                 stop=0.15 maxd=10 last1y  -51.2%  -78.0% M=-1.69 x= 0.49 tr=32 win=69%
+
+D: RSI2<20 & >200MA, exit>5MA        stop=None maxd=None 10y      23.2%  -59.4% M= 1.05 x= 7.99 tr=229 win=72%
+D: RSI2<20 & >200MA, exit>5MA        stop=None maxd=None 1st5y    16.9%  -59.4% M= 0.79 x= 2.18 tr=123 win=75%
+D: RSI2<20 & >200MA, exit>5MA        stop=None maxd=None 2nd5y    29.7%  -53.7% M= 1.31 x= 3.66 tr=106 win=69%
+D: RSI2<20 & >200MA, exit>5MA        stop=None maxd=None last1y   63.4%  -39.9% M= 3.90 x= 1.64 tr=24 win=75%
+D: RSI2<20 & >200MA, exit>5MA        stop=0.15 maxd=None 10y       7.8%  -63.0% M= 0.22 x= 2.12 tr=238 win=72%
+D: RSI2<20 & >200MA, exit>5MA        stop=0.15 maxd=None 1st5y     4.6%  -50.6% M= 0.11 x= 1.25 tr=128 win=74%
+D: RSI2<20 & >200MA, exit>5MA        stop=0.15 maxd=None 2nd5y    11.2%  -63.0% M= 0.31 x= 1.70 tr=110 win=69%
+D: RSI2<20 & >200MA, exit>5MA        stop=0.15 maxd=None last1y   29.5%  -39.1% M= 1.30 x= 1.30 tr=26 win=73%
+D: RSI2<20 & >200MA, exit>5MA        stop=0.15 maxd=10 10y       7.8%  -63.0% M= 0.22 x= 2.12 tr=238 win=72%
+D: RSI2<20 & >200MA, exit>5MA        stop=0.15 maxd=10 1st5y     4.6%  -50.6% M= 0.11 x= 1.25 tr=128 win=74%
+D: RSI2<20 & >200MA, exit>5MA        stop=0.15 maxd=10 2nd5y    11.2%  -63.0% M= 0.31 x= 1.70 tr=110 win=69%
+D: RSI2<20 & >200MA, exit>5MA        stop=0.15 maxd=10 last1y   29.5%  -39.1% M= 1.30 x= 1.30 tr=26 win=73%
+
