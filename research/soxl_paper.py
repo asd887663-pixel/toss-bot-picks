@@ -13,6 +13,10 @@ COST = 0.002
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "paper", "SOXL_PAPER.md")
 
 
+# 야후 일봉에 빠진 날 보정(그날 확인해 둔 종가)
+FILL = {"%5ESOX": {dt.date(2026, 12, 22): 9662.63}, "SOXL": {dt.date(2026, 12, 22): 38.15}}
+
+
 def fetch(sym):
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2y&interval=1d"
     raw = subprocess.run(["curl", "-s", "-A", "Mozilla/5.0", url], capture_output=True, text=True, check=True).stdout
@@ -21,6 +25,8 @@ def fetch(sym):
     for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]):
         if c is not None:
             out[dt.datetime.fromtimestamp(t, dt.timezone.utc).date()] = c
+    for d, c in FILL.get(sym, {}).items():
+        out.setdefault(d, c)
     return out
 
 
