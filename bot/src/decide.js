@@ -49,7 +49,9 @@ for (const p of ($('현재가').first().json.result || [])) last[String(p.symbol
 
 // 정규장 시간(동부 9:35~15:00, 소수점·금액 주문 마감 1시간 전까지)이 아니면 아무것도 안 하고 조용히 끝내요.
 const etDow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date());
-const inWindow = !['Sat', 'Sun'].includes(etDow) && etHM >= 935 && etHM < 1500;
+// 미국 휴장일(뉴욕증권거래소)에는 쉬어요. 해가 바뀌면 다음 해 날짜를 추가해요.
+const HOLIDAYS = ['2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'];
+const inWindow = !['Sat', 'Sun'].includes(etDow) && !HOLIDAYS.includes(etDate) && etHM >= 935 && etHM < 1500;
 const isTestRun = typeof $execution !== 'undefined' && $execution.mode === 'test';
 if (!inWindow && !isTestRun) return [{ json: { mode, tag: mode === 'DRY' ? '모의' : '실제', etDate, etHM, orders: [], hasLiveOrders: false, orderLines: [], notes: [], undo: [], last, prevClose, quiet: true } }];
 
@@ -157,6 +159,22 @@ for (const s of sellSet) {
   orders.push({ symbol: s, side: 'SELL', orderType: 'MARKET', quantity: String(trunc6(pos.qty)), clientOrderId: `${etDate}-${s}-S`.slice(0, 36), _est: r2(pos.qty * price * (1 - FEE)), _entry: pos.entry, _price: price });
 }
 
+// 3-2) 일부만 팔기: 종목 파일에 sellPct(10~90)와 sellPctId(한 번만 실행하려고 붙이는 이름)가 같이 있으면 그 비율만 팔고 나머지는 계속 보유해요.
+//      같은 sellPctId는 한 번만 실행해요. 주문이 실패하면 '결과 정리'가 표시를 되돌려서 다음 실행 때 다시 시도해요.
+for (const s of Object.keys(st.managed)) {
+  const pk = pickOf(s), m = st.managed[s];
+  if (!pk || pk.sellPct === undefined || sellSet.has(s)) continue;
+  const pctSell = Number(pk.sellPct), id = String(pk.sellPctId || '');
+  if (!(pctSell >= 10 && pctSell <= 90) || !id) { notes.push(`⚠️ ${s}: 일부 매도 설정이 잘못돼서 건너뜀 (sellPct 10~90, sellPctId 필요)`); continue; }
+  if (m.partDone === id || m.boughtOn === etDate) continue;
+  const pos = position(s), lp = last[s];
+  if (!pos || !(pos.qty > 0) || !(lp > 0)) { notes.push(`⚠️ ${s}: 수량이나 시세를 못 읽어서 일부 매도 보류`); continue; }
+  const q = trunc6(pos.qty * pctSell / 100);
+  if (!(q * lp >= 1) || !((pos.qty - q) * lp >= 1)) { notes.push(`⚠️ ${s}: 금액이 너무 작아서 일부 매도 건너뜀`); continue; }
+  orders.push({ symbol: s, side: 'SELL', orderType: 'MARKET', quantity: String(q), clientOrderId: `${etDate}-${s}-P`.slice(0, 36), _est: r2(q * lp * (1 - FEE)), _entry: pos.entry, _price: lp, _part: id });
+  notes.push(`✂️ ${s}: ${pctSell}%만 매도하고 나머지는 보유${pk.why ? ' (' + String(pk.why).slice(0, 80) + ')' : ''}`);
+}
+
 // 4) 매수 주문: 현재가가 전일 종가 ±5% 안일 때만
 const stillPending = [];
 for (const p of st.pending) {
@@ -182,7 +200,13 @@ st.pending = stillPending;
 // 5) 장부 반영 (실제 모드는 주문 실패 시 '결과 정리'에서 되돌려요)
 const undo = [];
 for (const o of orders) {
-  if (o.side === 'SELL') {
+  if (o._part) {
+    const m = st.managed[o.symbol];
+    undo.push({ type: 'SELL', symbol: o.symbol, managed: { ...m }, est: o._est, partQty: Number(o.quantity) });
+    st.cash = r2(st.cash + o._est);
+    m.partDone = o._part;
+    if (mode === 'DRY') m.qty -= Number(o.quantity);
+  } else if (o.side === 'SELL') {
     undo.push({ type: 'SELL', symbol: o.symbol, managed: st.managed[o.symbol], est: o._est });
     st.cash = r2(st.cash + o._est);
     delete st.managed[o.symbol];

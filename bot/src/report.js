@@ -16,13 +16,14 @@ const orderLines = [...d.orderLines];
 
 // 실제 주문 결과 확인, 실패한 주문은 장부를 되돌려요
 let okCount = 0, failCount = 0;
+const failed = new Set();
 if (d.hasLiveOrders) {
   const results = $input.all();
   d.orders.forEach((o, i) => {
     const r = (results[i] && results[i].json) || {};
     const orderId = r.result && r.result.orderId;
     if (orderId) { okCount++; orderLines[i] += ` ✅ 접수(${orderId})`; return; }
-    failCount++;
+    failCount++; failed.add(i);
     const err = r.error ? (r.error.message || JSON.stringify(r.error)) : JSON.stringify(r).slice(0, 200);
     orderLines[i] += ` ❌ 실패: ${err}`;
     const u = d.undo[i];
@@ -57,6 +58,8 @@ for (const [s, m] of Object.entries(st.managed)) {
     // 오늘 산 종목은 보유 조회 이후에 주문해서 아직 수량이 안 보여요. 주문 금액으로 계산해요.
     if (m.boughtOn === d.etDate && !(qty > 0 && d.undo.every(u => u.symbol !== s))) { qty = 0; entry = m.entry; }
   }
+  // 방금 일부만 판 종목은 보유 조회가 주문 전이라, 판 수량을 빼고 계산해요.
+  if (d.mode === 'LIVE' && d.hasLiveOrders) d.undo.forEach((u, i) => { if (u.partQty && u.symbol === s && !failed.has(i)) qty = Math.max(0, qty - u.partQty); });
   const isNew = m.boughtOn === d.etDate;
   if (lp > 0 && qty > 0) value += qty * lp;
   if (isNew && d.mode === 'LIVE') {
@@ -78,7 +81,7 @@ let bench = '';
 if (st.bench && d.last[cfg.BENCHMARK] > 0) bench = ` vs ${cfg.BENCHMARK} ${pct((d.last[cfg.BENCHMARK] / st.bench.start - 1) * 100)} (${st.bench.date}부터)`;
 lines.push('');
 lines.push(`[성과] 평가금액 약 $${r2(value)} (${pct(ret)})${bench}`);
-lines.push(`봇 현금 $${r2(st.cash)}`);
+lines.push(`봇 현금 $${r2(st.cash)} · v3.1`);
 
 st.history = (st.history || []).filter(h => h.date !== d.etDate).slice(-60);
 st.history.push({ date: d.etDate, value: r2(value) });
