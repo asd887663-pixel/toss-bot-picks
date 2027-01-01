@@ -1,0 +1,26 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "fromEmail": "보내는_지메일_주소",
+        "toEmail": "받는_지메일_주소",
+        "subject": "=토스봇 리포트 {{ $now.setZone('Asia/Seoul').toFormat('yyyy-MM-dd HH:mm') }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b7c1d2e3-4f50-4a61-8b72-93c4d5e6f701",
+      "name": "메일로 보내기",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2420,
+        480
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {}
+}
